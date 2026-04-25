@@ -2,100 +2,120 @@
 
 ## Description
 
-The **Voter NID Lookup API** is a FastAPI backend service for searching Cambodian voter information by National ID (NID).
+The **Voter NID Lookup API** is a backend service built with FastAPI that allows users to search Cambodian voter information using a National ID (NID).
 
-It uses a **cache-first architecture**: the API checks a local SQLite database first and only scrapes the NEC website with Selenium if the requested records are missing. New data is saved locally so repeated queries are faster.
+The system is designed with a **cache-first architecture**, meaning it first checks a local SQLite database for existing records. If the requested NID is not found, the system automatically retrieves the data from the official NEC voter website using Selenium, then stores it locally for faster future access.
 
-## Technologies
+This approach improves performance, reduces repeated web scraping, and ensures efficient data retrieval.
 
-- FastAPI
-- SQLite
-- Selenium
-- Pydantic
+---
 
-## Features
+## Technologies Used
 
-- Search single or multiple NIDs
-- Cache results in SQLite
-- Selenium fallback when data is missing
-- Save new results locally for reuse
-- Return structured JSON responses
+* SQLite (local database storage)
+* Selenium (web scraping automation)
+* FastAPI (REST API framework)
+* Pydantic (data validation)
 
-## Project Structure
+---
+
+## ✨ Features
+
+* Search single or multiple NIDs
+* Automatic database caching (faster repeated queries)
+* Web scraping fallback using Selenium
+* Store and reuse data locally
+* Structured JSON response
+
+---
+
+## 📁 Project Structure
 
 ```
 project/
 │
-├── main.py             # FastAPI app
-├── db.py               # SQLite database logic
-├── test_and_scrap.py   # CLI search/test script
-├── schema.sql          # Database schema
-├── voters.db           # Local SQLite database
-├── requirements.txt    # Python dependencies
-└── README.md           # Project documentation
+├── main.py              # FastAPI application
+├── db.py                # Database logic (SQLite)
+├── test_and_scrap.py    # CLI testing script
+├── schema.sql           # Database schema
+├── voters.db            # SQLite database (generated)
+├── requirements.txt     # Dependencies
+└── README.md            # Documentation
 ```
 
-## Setup
+---
 
-### 1. Create and activate a virtual environment
+## ⚙️ Setup Instructions
+
+### 1. Create Virtual Environment
 
 ```bash
 python -m venv .venv
 ```
 
-Windows:
+Activate:
+
+**Windows**
 
 ```bash
 .venv\Scripts\activate
 ```
 
-Mac/Linux:
+**Mac/Linux**
 
 ```bash
 source .venv/bin/activate
 ```
 
-### 2. Install dependencies
+---
+
+### 2. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Initialize the database
+---
+
+### 3. Setup Database
 
 ```bash
 sqlite3 voters.db
 .read schema.sql
 ```
 
-Or from inside sqlite3:
+OR:
 
 ```sql
 .open voters.db
 .read schema.sql
 ```
 
-### 4. Run the API
+---
+
+### 4. Run API Server
 
 ```bash
 uvicorn main:app --reload
 ```
 
-Open the API docs:
+Open in browser:
 
-```text
+```
 http://127.0.0.1:8000/docs
 ```
 
-## API Endpoints
+---
 
-### Health check
+## 📡 API Endpoints
 
-```http
+### ✅ Health Check
+
+```
 GET /
 ```
 
-Response example:
+Response:
 
 ```json
 {
@@ -104,13 +124,15 @@ Response example:
 }
 ```
 
-### Search multiple NIDs
+---
 
-```http
+### 🔍 Search Multiple NIDs
+
+```
 POST /api/search-nid
 ```
 
-Request body:
+Request:
 
 ```json
 {
@@ -118,13 +140,15 @@ Request body:
 }
 ```
 
-### Search a single NID
+---
 
-```http
+### Search Single NID
+
+```
 POST /search
 ```
 
-Request body:
+Request:
 
 ```json
 {
@@ -132,28 +156,42 @@ Request body:
 }
 ```
 
-## CLI Testing
+---
 
-Run the CLI test script:
+## Testing in CMD
 
-```bash
-python test_and_scrap.py
+Open 3 Terminals in VS code
+- Step 1
+  run API
+  
+  uvicorn main:app --reload
+- Step 2
+  go to another terminal and then run
+  test_and_scrap.py
+- Step 3
+  check data in database
+   1. sqlite3 voters.db;
+   2. .table
+   3. SELECT *FROM voters;
+  
+Example:
+
 ```
-
-Example input:
-
-```text
 Enter NID(s), separated by commas: 051491501
 ```
 
-## How it works
+---
 
-1. The API receives one or more NIDs.
-2. It checks the local SQLite cache.
-3. If data exists, it returns cached results.
-4. If data is missing, it launches Selenium to scrape the NEC website.
-5. New records are inserted into SQLite.
-6. The API returns the combined results.
+## 🔄 How It Works
+
+1. User sends NID(s)
+2. System checks SQLite database (cache)
+3. If found → return immediately
+4. If not found → Selenium scrapes NEC website
+5. Store new data into database
+6. Return combined results
+
+---
 
 ## Architecture
 
@@ -176,8 +214,8 @@ Enter NID(s), separated by commas: 051491501
          │       │
          │       ▼
          │  ┌───────────────┐
-         │  │ Selenium      │
-         │  │ Scraper       │
+         │  │ run_selenium  │
+         │  │ (Scraper)     │
          │  └──────┬────────┘
          │         │
          │         ▼
@@ -194,7 +232,11 @@ Enter NID(s), separated by commas: 051491501
          │         ▼
          │  ┌───────────────┐
          │  │ Save to DB    │
-         │  │ (SQLite)      │
+         │  │ (insert_to_db)│
+         │  └──────┬────────┘
+         │         │
+         └─────────┴──────────────┐
+                                  ▼
                         ┌────────────────┐
                         │ Return Response│
                         │ (JSON Output)  │
